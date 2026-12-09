@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PawCare – Manajemen Perawatan Hewan</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+:root{
+  --bg:#F5F8F3;--card:#FFFFFF;--ink:#1D3124;--mut:#627569;
+  --pri:#5E7E56;--pri-dark:#486441;--on:#FFFFFF;--pri2:#E4EFE1;--acc:#F2B238;
+  --line:#DCE6D9;--out:#E7EDE5;--dan:#D9573E;--cream:#F7EFE2;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#111B15;--card:#19281F;--ink:#E8F1EC;--mut:#99AFA2;
+    --pri:#7FA675;--pri-dark:#688E5F;--on:#111B15;--pri2:#24382C;--line:#2B4033;--out:#0A110D;--cream:#26231C;color-scheme:dark
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111B15;--card:#19281F;--ink:#E8F1EC;--mut:#99AFA2;
+  --pri:#7FA675;--pri-dark:#688E5F;--on:#111B15;--pri2:#24382C;--line:#2B4033;--out:#0A110D;--cream:#26231C;color-scheme:dark
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--out);color:var(--ink);display:flex;justify-content:center}
+.app{position:relative;width:100%;max-width:430px;height:100%;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:500px){.app{height:min(880px,calc(100% - 32px));margin:auto;border-radius:34px;border:1px solid var(--line);box-shadow:0 22px 55px rgba(29,49,36,.14)}}
+main{flex:1;overflow-y:auto;padding:60px 18px 98px}
+h1{font-size:23px;margin:0 0 4px;font-weight:900;letter-spacing:-.2px}
+h2{font-size:16px;margin:20px 0 10px;font-weight:800;display:flex;align-items:center;gap:6px}
+p{margin:0}.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px;box-shadow:0 3px 10px rgba(0,0,0,.02)}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}
+
+.hero{background:linear-gradient(135deg,var(--pri),var(--pri-dark));color:var(--on);border-radius:24px;padding:18px;margin:14px 0;position:relative;overflow:hidden;box-shadow:0 10px 22px rgba(94,126,86,.24)}
+.hero::after{content:'🐾';position:absolute;right:14px;top:10px;font-size:44px;opacity:.16;transform:rotate(14deg);pointer-events:none}
+.bar{height:9px;background:rgba(255,255,255,.28);border-radius:9px;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .35s}
+
+.av{width:48px;height:48px;border-radius:16px;background:var(--av-bg,var(--pri2));display:grid;place-items:center;font-size:25px;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.05)}
+.tag{font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.Makan,.Kondisi{--c:#C07B10}.Vaksin,.Penting,.Keluhan{--c:#D9573E}.Obat,.Pemeriksaan,.Klinik{--c:#7258C2}.Lainnya,.Kebutuhan,.Biasa{--c:#4F7848}
+
+.chk{width:30px;height:30px;border-radius:50%;border:2.2px solid var(--pri);background:var(--bg);color:var(--on);font-size:15px;font-weight:900;cursor:pointer;flex:none;display:grid;place-items:center;padding:0;transition:all .2s}
+.done .chk{background:var(--pri);border-color:var(--pri)}.done .t{text-decoration:line-through;color:var(--mut)}
+.t{font-weight:800;font-size:15px}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:12px 0}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 14px;font:700 13px inherit;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:transform .1s}
+.chip:active{transform:scale(.97)}
+.chip.on{background:var(--pri);color:var(--on);border-color:var(--pri)}
+.chip.sm{padding:6px 12px;font-size:12px}
+
+nav{position:absolute;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(7px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;color:var(--mut);font:700 11px inherit;padding:5px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .nico{width:34px;height:26px;border-radius:13px;display:grid;place-items:center;font-size:17px;transition:background .2s}
+nav button.on{color:var(--pri);font-weight:800}
+nav button.on .nico{background:var(--pri2)}
+
+.fab{position:absolute;right:18px;bottom:84px;width:56px;height:56px;border-radius:20px;border:0;background:linear-gradient(135deg,var(--pri),var(--pri-dark));color:var(--on);font-size:28px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(94,126,86,.34);display:grid;place-items:center;padding:0}
+.fab:active{transform:scale(.95)}
+
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scrim{position:absolute;inset:0;background:rgba(15,25,18,.48);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px));max-height:90%;overflow-y:auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(36px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}.bar i{transition:none}}
+label{display:block;font-weight:800;font-size:13px;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px inherit}
+.btn{width:100%;margin-top:16px;padding:13px;border:0;border-radius:16px;background:var(--pri);color:var(--on);font:800 15px inherit;cursor:pointer;box-shadow:0 4px 12px rgba(94,126,86,.22)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn.sec{background:var(--pri2);color:var(--ink);margin-top:8px;box-shadow:none}
+.btn.ghost{background:none;color:var(--dan);margin-top:6px;box-shadow:none}
+.err{color:var(--dan);font-size:13px;font-weight:700;margin-top:10px;min-height:18px}
+.toast{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-weight:800;font-size:13px;z-index:9;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+
+.auth-wrap{padding:24px 22px;display:flex;flex-direction:column;justify-content:center;flex:1;overflow-y:auto}
+.splash-hero{background:linear-gradient(180deg,var(--pri2) 0%,var(--cream) 100%);border:1px solid var(--line);border-radius:28px;padding:24px 18px 20px;text-align:center;margin-bottom:18px}
+.pet-parade{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:14px 0 6px}
+.pet-bubble{width:54px;height:54px;border-radius:20px;background:var(--card);display:grid;place-items:center;font-size:28px;box-shadow:0 6px 14px rgba(0,0,0,.07);border:1px solid var(--line)}
+.pet-bubble.mid{width:66px;height:66px;font-size:35px;transform:translateY(-4px)}
+
+.info-box{background:var(--pri2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:13px;line-height:1.45}
+
+.empty{text-align:center;color:var(--mut);padding:26px 14px;font-size:14px;background:var(--card);border:1.5px dashed var(--line);border-radius:20px}
+.dh{font-weight:800;font-size:13px;color:var(--mut);margin:14px 0 8px}
+.top{position:absolute;top:12px;right:14px;left:18px;display:flex;align-items:center;justify-content:space-between;z-index:3;pointer-events:none}
+.top>*{pointer-events:auto}
+.badge-role{background:var(--card);border:1px solid var(--line);color:var(--pri);font-size:12px;font-weight:800;padding:6px 12px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.ib{position:relative;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.bdg{position:absolute;top:-4px;right:-4px;background:var(--dan);color:#fff;font:800 10px 'Nunito',sans-serif;border-radius:10px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
+.nt{border-left:4px solid var(--pri)}.nt.p{border-left-color:var(--dan)}.nt.u{background:var(--pri2)}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.otp-row{display:flex;gap:8px;margin:12px 0}
+.otp-row input{text-align:center;font-weight:800;font-size:20px;letter-spacing:2px;height:52px}
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.mstat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px;text-align:center}
+.mstat b{display:block;font-size:16px;font-weight:900;margin-top:2px}
+.mstat span{font-size:11px;color:var(--mut);font-weight:700}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+const EMAILJS_CONFIG = {
+  publicKey: 'ISI_PUBLIC_KEY_KAMU',
+  serviceId: 'ISI_SERVICE_ID_KAMU',
+  templateId: 'ISI_TEMPLATE_ID_KAMU'
+};
+
+const isEmailJsReady = () =>
+  typeof emailjs !== 'undefined' &&
+  !EMAILJS_CONFIG.publicKey.startsWith('xS3DaREQT53m2kdrX_') &&
+  !EMAILJS_CONFIG.serviceId.startsWith('service_qofbctm_') &&
+  !EMAILJS_CONFIG.templateId.startsWith('template_wm1bhld_');
+
+if (isEmailJsReady()) {
+  emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+}
+
+const $=s=>document.querySelector(s),A=$('#app');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const off=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const T=off(0);
+const fmt=s=>new Date(s+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
+const fmtS=s=>new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const PET_STYLE={
+  Kucing:{emoji:'🐱',bg:'#FCE8D5'},
+  Ayam:{emoji:'🐔',bg:'#FDF0C9'},
+  Hamster:{emoji:'🐹',bg:'#FBE2E5'},
+  Anjing:{emoji:'🐶',bg:'#E3ECFC'},
+  Kelinci:{emoji:'🐰',bg:'#F3E5FC'},
+  Ikan:{emoji:'🐟',bg:'#DCF3F7'},
+  Burung:{emoji:'🐦',bg:'#E1F5E8'},
+  Lainnya:{emoji:'🐾',bg:'#E4EFE1'}
+};
+
+const CARE_EMOJI={
+  Makan:'🍖',
+  Vaksin:'💉',
+  Obat:'💊',
+  Klinik:'🏥',
+  Lainnya:'✨'
+};
+
+const DEF={
+  users:[],
+  pets:[],
+  schedules:[],
+  healthLogs:[],
+  notifications:[]
+};
+
+const KEY='pawcare_rpl_v6';
+function loadDB(){
+  try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}
+  return JSON.parse(JSON.stringify(DEF));
+}
+let DB=loadDB();
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+
+let S={
+  screen:'splash',
+  role:'owner',
+  user:null,
+  tab:'home',
+  fj:'Semua',
+  fp:0,
+  fh:0,
+  fv:0,
+  resetEmail:'',
+  otpCode:'',
+  otpExpires:0,
+  otpTries:0,
+  sending:false,
+  sheet:null,
+  theme:localStorage.getItem('pawcare_theme')||''
+};
+if(S.theme)document.documentElement.setAttribute('data-theme',S.theme);
+
+const uid=()=>S.user?S.user.id_user:1;
+const isOwner=()=>S.role==='owner';
+
+const myPets=()=>isOwner()?DB.pets.filter(p=>p.id_user==uid()):DB.pets;
+const mySchedules=()=>isOwner()?DB.schedules.filter(s=>s.id_user==uid()):DB.schedules;
+const myHealth=()=>isOwner()?DB.healthLogs.filter(h=>h.id_user==uid()):DB.healthLogs;
+const myNotifs=()=>isOwner()?DB.notifications.filter(n=>n.id_owner==uid()):DB.notifications;
+
+const petById=id=>DB.pets.find(p=>p.id_pet==id);
+const petName=id=>(petById(id)||{nama_hewan:'(dihapus)'}).nama_hewan;
+const petStyle=id=>{
+  const p=petById(id);
+  return p?(PET_STYLE[p.jenis_hewan]||PET_STYLE.Lainnya):PET_STYLE.Lainnya;
+};
+const petAvatar=(id,small)=>{
+  const st=petStyle(id);
+  const sz=small?'width:38px;height:38px;font-size:20px;border-radius:13px':'';
+  return `<div class="av" style="--av-bg:${st.bg};${sz}">${st.emoji}</div>`;
+};
+const nextId=(arr,key='id')=>Math.max(0,...arr.map(x=>x[key]||0))+1;
+const splitDT=dt=>{const [d,t]=(dt||'').split('T');return{tgl:d||T,jam:(t||'08:00').slice(0,5)}};
+
+const OWNER_TABS=[['home','🏠','Beranda'],['pets','🐾','Hewan'],['sch','📅','Jadwal'],['hl','🩺','Kesehatan'],['his','🕘','Riwayat']];
+const VET_TABS=[['vp','🩺','Pasien'],['vn','🔔','Notifikasi'],['hl','📋','Kesehatan']];
+
+function toast(msg){
+  const el=document.createElement('div');
+  el.className='toast';el.textContent=msg;A.appendChild(el);
+  setTimeout(()=>el.remove(),2400);
+}
+function toggleTheme(){
+  S.theme=S.theme==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',S.theme);
+  localStorage.setItem('pawcare_theme',S.theme);
+  render();
+}
+function go(t){S.tab=t;render();$('main')&&($('main').scrollTop=0)}
+function sheet(h){S.sheet=h;render()}
+function closeSheet(){S.sheet=null;render()}
+
+function chips(list,cur,fn){
+  return `<div class="chips">${list.map(([v,l])=>`<button class="chip ${cur==v?'on':''}" onclick="${fn}(${typeof v=='number'?v:`'${v}'`})">${l}</button>`).join('')}</div>`;
+}
+
+function genOtp(){
+  const arr=new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return String(1000+(arr[0]%9000));
+}
+
+function formatExpiryTime(ts){
+  return new Date(ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+}
+
+async function sendRealOtpEmail(targetEmail,code,expiresAt){
+  if(!isEmailJsReady()){
+    throw new Error('UNCONFIGURED');
+  }
+  await emailjs.send(EMAILJS_CONFIG.serviceId,EMAILJS_CONFIG.templateId,{
+    to_email:targetEmail,
+    passcode:code,
+    otp_code:code,
+    time:formatExpiryTime(expiresAt),
+    app_name:'PawCare'
+  });
+}
+
+function seedSampleForCurrentUser(){
+  if(!confirm('Muat data contoh hewan, jadwal, dan catatan kesehatan untuk akun ini?'))return;
+  const u=uid();
+  const p1=nextId(DB.pets,'id_pet');
+  const p2=p1+1;
+  DB.pets.push(
+    {id_pet:p1,id_user:u,nama_hewan:'Mochi',jenis_hewan:'Kucing',ras:'Domestik',usia:2},
+    {id_pet:p2,id_user:u,nama_hewan:'Kokok',jenis_hewan:'Ayam',ras:'Kampung',usia:1}
+  );
+  const s1=nextId(DB.schedules,'id_schedule');
+  DB.schedules.push(
+    {id_schedule:s1,id_pet:p1,id_user:u,jenis_perawatan:'Makan',waktu_jadwal:T+'T07:00',catatan:'Pakan pagi sesuai porsi',status:'Belum'},
+    {id_schedule:s1+1,id_pet:p2,id_user:u,jenis_perawatan:'Makan',waktu_jadwal:T+'T08:00',catatan:'Pakan pagi kandang',status:'Selesai'},
+    {id_schedule:s1+2,id_pet:p1,id_user:u,jenis_perawatan:'Vaksin',waktu_jadwal:off(3)+'T10:00',catatan:'Jadwal vaksin klinik',status:'Belum'}
+  );
+  DB.healthLogs.push({
+    id:nextId(DB.healthLogs,'id'),
+    id_pet:p1,id_user:u,tanggal:T,tipe:'Keluhan',
+    penulis:S.user.nama,keterangan:'Pemeriksaan awal profil hewan baru.'
+  });
+  saveDB();render();toast('✨ Data contoh dimuat');
+}
+
+function authView(){
+  if(S.screen==='splash'){
+    return `<div class="auth-wrap">
+      <div class="splash-hero">
+        <div style="font-size:28px">🐾</div>
+        <h1 style="margin-top:4px;font-size:28px;color:var(--pri)">PawCare</h1>
+        <p class="mut" style="margin-top:4px">Sahabat pintar merawat hewan kesayanganmu</p>
+        <div class="pet-parade">
+          <div class="pet-bubble">🐔</div>
+          <div class="pet-bubble mid">🐱</div>
+          <div class="pet-bubble">🐹</div>
+          <div class="pet-bubble">🐶</div>
+        </div>
+        <p class="mut" style="font-size:12px;margin-top:8px">Kelola jadwal makan, vaksin, rekam medis & notifikasi dokter hewan</p>
+      </div>
+      <div class="chips" style="justify-content:center;margin-top:0">
+        <button class="chip ${S.role=='owner'?'on':''}" onclick="S.role='owner';render()">🐾 Pemilik Hewan</button>
+        <button class="chip ${S.role=='vet'?'on':''}" onclick="S.role='vet';render()">🩺 Dokter Hewan</button>
+      </div>
+      <button class="btn" onclick="S.screen='login';render()">Masuk</button>
+      <button class="btn sec" onclick="S.screen='register';render()">Daftar Akun Baru</button>
+    </div>`;
+  }
+  if(S.screen==='register'){
+    return `<div class="auth-wrap">
+      <div style="font-size:38px;margin-bottom:4px">🐾</div>
+      <h1>Daftar Akun</h1>
+      <p class="mut">Akun baru dimulai dengan data kosong—silakan tambahkan profil hewan setelah masuk.</p>
+      <div class="chips">
+        <button class="chip ${S.role=='owner'?'on':''}" onclick="S.role='owner';render()">🐾 Pemilik Hewan</button>
+        <button class="chip ${S.role=='vet'?'on':''}" onclick="S.role='vet';render()">🩺 Dokter Hewan</button>
+      </div>
+      <label for="rn">Nama Lengkap</label><input id="rn" autocomplete="name" placeholder="${S.role==='vet'?'drh. Nama Lengkap':'Nama lengkap'}">
+      <label for="re">Email</label><input id="re" type="email" autocomplete="email" placeholder="Masukkan email aktif (contoh: nama@gmail.com)">
+      <label for="rp">Kata Sandi</label><input id="rp" type="password" placeholder="Minimal 6 karakter">
+      <p class="err" id="er"></p>
+      <button class="btn" onclick="doRegister()">Daftar</button>
+      <button class="btn ghost" style="color:var(--pri)" onclick="S.screen='login';render()">Sudah punya akun? Masuk</button>
+      <button class="btn ghost" style="color:var(--mut)" onclick="S.screen='splash';render()">Kembali ke Awal</button>
+    </div>`;
+  }
+  if(S.screen==='forgot'){
+    return `<div class="auth-wrap">
+      <div style="font-size:38px;margin-bottom:4px">🔐</div>
+      <h1>Lupa Kata Sandi</h1>
+      <p class="mut">Masukkan email terdaftar. Kami akan mengirimkan 4 digit kode OTP ke kotak masuk email Anda.</p>
+      <label for="fe">Email Terdaftar</label><input id="fe" type="email" placeholder="Masukkan email terdaftar">
+      <p class="err" id="er"></p>
+      <button class="btn" id="btn-send-otp" ${S.sending?'disabled':''} onclick="doForgot()">${S.sending?'Mengirim ke Email...':'Kirim Kode OTP ke Email'}</button>
+      <button class="btn ghost" style="color:var(--mut)" onclick="S.screen='login';render()">Kembali ke Masuk</button>
+    </div>`;
+  }
+  if(S.screen==='otp'){
+    const ready=isEmailJsReady();
+    return `<div class="auth-wrap">
+      <div style="font-size:38px;margin-bottom:4px">✉️</div>
+      <h1>Verifikasi Email</h1>
+      <p class="mut">Kode OTP 4 digit telah dikirim ke <b>${esc(S.resetEmail)}</b>. Periksa kotak masuk atau folder Spam (berlaku 5 menit).</p>
+      ${!ready?`<div class="info-box">⚠️ <b>Kunci EmailJS belum diisi</b> di kode HTML (<code>EMAILJS_CONFIG</code>). Kode uji sementara untuk email ini: <b>${esc(S.otpCode)}</b></div>`:''}
+      <div class="otp-row">
+        <input id="o1" maxlength="1" inputmode="numeric" placeholder="•" oninput="moveOtp(this,'o2')">
+        <input id="o2" maxlength="1" inputmode="numeric" placeholder="•" oninput="moveOtp(this,'o3')">
+        <input id="o3" maxlength="1" inputmode="numeric" placeholder="•" oninput="moveOtp(this,'o4')">
+        <input id="o4" maxlength="1" inputmode="numeric" placeholder="•">
+      </div>
+      <p class="err" id="er"></p>
+      <button class="btn" onclick="doOtp()">Verifikasi Kode</button>
+      <button class="btn sec" ${S.sending?'disabled':''} onclick="resendOtp()">${S.sending?'Mengirim Ulang...':'Kirim Ulang Kode ke Email'}</button>
+      <button class="btn ghost" style="color:var(--mut)" onclick="S.screen='forgot';render()">Ganti Email</button>
+    </div>`;
+  }
+  if(S.screen==='reset'){
+    return `<div class="auth-wrap">
+      <div style="font-size:38px;margin-bottom:4px">🔑</div>
+      <h1>Buat Kata Sandi Baru</h1>
+      <p class="mut">Perbarui kata sandi untuk akun ${esc(S.resetEmail)}.</p>
+      <label for="np1">Kata Sandi Baru</label><input id="np1" type="password" placeholder="Minimal 6 karakter">
+      <label for="np2">Konfirmasi Kata Sandi</label><input id="np2" type="password" placeholder="Ulangi kata sandi baru">
+      <p class="err" id="er"></p>
+      <button class="btn" onclick="doReset()">Simpan Kata Sandi</button>
+    </div>`;
+  }
+  return `<div class="auth-wrap">
+    <div style="font-size:38px;margin-bottom:4px">🐾</div>
+    <h1>Masuk</h1>
+    <p class="mut">Pilih peran lalu masukkan email dan kata sandi.</p>
+    <div class="chips">
+      <button class="chip ${S.role=='owner'?'on':''}" onclick="S.role='owner';render()">🐾 Pemilik Hewan</button>
+      <button class="chip ${S.role=='vet'?'on':''}" onclick="S.role='vet';render()">🩺 Dokter Hewan</button>
+    </div>
+    <label for="le">Email</label><input id="le" type="email" autocomplete="email" placeholder="Masukkan email">
+    <label for="lp">Kata Sandi</label><input id="lp" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi">
+    <p class="err" id="er"></p>
+    <button class="btn" onclick="doLogin()">Masuk</button>
+    <button class="btn ghost" style="color:var(--mut)" onclick="S.screen='forgot';render()">Lupa kata sandi?</button>
+    <button class="btn ghost" style="color:var(--pri)" onclick="S.screen='register';render()">Belum punya akun? Daftar</button>
+    <button class="btn ghost" style="color:var(--mut)" onclick="S.screen='splash';render()">Kembali</button>
+  </div>`;
+}
+
+function moveOtp(el,nextId){
+  el.value=el.value.replace(/\D/g,'').slice(0,1);
+  if(el.value && nextId){const nx=$('#'+nextId);nx&&nx.focus()}
+}
+
+function doRegister(){
+  const nama=$('#rn').value.trim(),email=$('#re').value.trim(),password=$('#rp').value;
+  if(!nama)return $('#er').textContent='Nama lengkap wajib diisi.';
+  if(!/^\S+@\S+\.\S+$/.test(email))return $('#er').textContent='Format email belum valid.';
+  if(password.length<6)return $('#er').textContent='Kata sandi minimal 6 karakter.';
+  const exists=DB.users.find(x=>x.email.toLowerCase()===email.toLowerCase());
+  if(exists)return $('#er').textContent='Email sudah terdaftar. Silakan masuk.';
+  const u={id_user:nextId(DB.users,'id_user'),nama,email,password,role:S.role};
+  DB.users.push(u);saveDB();
+  S.user=u;S.screen='app';S.fj='Semua';S.fp=0;S.fh=0;S.fv=0;
+  S.tab=S.role==='vet'?'vp':'pets';
+  render();
+  toast(S.role==='owner'?'🎉 Akun dibuat! Tambah profil hewan dulu':'🩺 Akun dokter hewan dibuat');
+}
+
+function doLogin(){
+  const email=$('#le').value.trim(),password=$('#lp').value;
+  if(!/^\S+@\S+\.\S+$/.test(email))return $('#er').textContent='Format email belum valid.';
+  if(password.length<6)return $('#er').textContent='Kata sandi minimal 6 karakter.';
+  const u=DB.users.find(x=>x.email.toLowerCase()===email.toLowerCase());
+  if(!u)return $('#er').textContent='Akun belum terdaftar. Silakan daftar akun baru.';
+  if(u.password!==password)return $('#er').textContent='Kata sandi salah.';
+  u.role=S.role;saveDB();
+  S.user=u;S.screen='app';S.fj='Semua';S.fp=0;S.fh=0;S.fv=0;
+  S.tab=S.role==='vet'?'vp':'home';
+  render();
+  toast('👋 Selamat datang, '+u.nama);
+}
+
+async function doForgot(){
+  const email=$('#fe').value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(email))return $('#er').textContent='Masukkan email yang valid.';
+  const exists=DB.users.find(x=>x.email.toLowerCase()===email.toLowerCase());
+  if(!exists)return $('#er').textContent='Email tidak terdaftar pada sistem.';
+
+  const code=genOtp();
+  const expires=Date.now()+5*60*1000;
+  S.resetEmail=email;
+  S.otpCode=code;
+  S.otpExpires=expires;
+  S.otpTries=0;
+  S.sending=true;
+  render();
+
+  try{
+    await sendRealOtpEmail(email,code,expires);
+    S.sending=false;
+    S.screen='otp';
+    render();
+    toast('✉️ Kode OTP dikirim ke '+email);
+  }catch(err){
+    S.sending=false;
+    if(err.message==='UNCONFIGURED'){
+      S.screen='otp';
+      render();
+      toast('⚠️ Isi kunci EmailJS untuk kirim email sungguhan');
+    }else{
+      render();
+      $('#er').textContent='Gagal mengirim email. Periksa koneksi internet atau konfigurasi EmailJS.';
+    }
+  }
+}
+
+async function resendOtp(){
+  const code=genOtp();
+  const expires=Date.now()+5*60*1000;
+  S.otpCode=code;
+  S.otpExpires=expires;
+  S.otpTries=0;
+  S.sending=true;
+  render();
+  try{
+    await sendRealOtpEmail(S.resetEmail,code,expires);
+    S.sending=false;
+    render();
+    toast('✉️ Kode OTP baru dikirim ke '+S.resetEmail);
+  }catch(err){
+    S.sending=false;
+    render();
+    if(err.message!=='UNCONFIGURED'){
+      $('#er').textContent='Gagal mengirim ulang email.';
+    }
+  }
+}
+
+function doOtp(){
+  const code=['o1','o2','o3','o4'].map(id=>$('#'+id).value.trim()).join('');
+  if(code.length<4)return $('#er').textContent='Lengkapi 4 digit kode verifikasi.';
+  if(Date.now()>S.otpExpires){
+    return $('#er').textContent='Kode OTP sudah kedaluwarsa (lebih dari 5 menit). Silakan kirim ulang kode.';
+  }
+  if(code!==S.otpCode){
+    S.otpTries++;
+    if(S.otpTries>=3){
+      S.otpCode='';
+      S.screen='forgot';
+      render();
+      toast('🔒 Terlalu banyak percobaan salah, minta kode baru');
+      return;
+    }
+    return $('#er').textContent=`Kode verifikasi salah (sisa percobaan: ${3-S.otpTries}x).`;
+  }
+  S.screen='reset';render();
+}
+
+function doReset(){
+  const p1=$('#np1').value,p2=$('#np2').value;
+  if(p1.length<6)return $('#er').textContent='Kata sandi minimal 6 karakter.';
+  if(p1!==p2)return $('#er').textContent='Konfirmasi kata sandi tidak cocok.';
+  const u=DB.users.find(x=>x.email.toLowerCase()===S.resetEmail.toLowerCase());
+  if(u){u.password=p1;saveDB()}
+  S.otpCode='';S.otpExpires=0;S.otpTries=0;
+  S.screen='login';render();
+  toast('✅ Kata sandi berhasil diperbarui');
+}
+
+function schCard(s,showDate){
+  const {tgl,jam}=splitDT(s.waktu_jadwal);
+  const done=s.status==='Selesai';
+  const st=petStyle(s.id_pet);
+  const cEmoji=CARE_EMOJI[s.jenis_perawatan]||'✨';
+  return `<div class="card row ${done?'done':''}">
+    <button class="chk" aria-label="Tandai selesai" onclick="togSch(${s.id_schedule})">${done?'✓':''}</button>
+    <div class="grow" style="cursor:pointer" onclick="editSch(${s.id_schedule})">
+      <p class="t">${st.emoji} ${esc(s.jenis_perawatan)} – ${esc(petName(s.id_pet))}</p>
+      <p class="mut">⏰ ${showDate?fmtS(tgl)+', ':''}${jam}${s.catatan?' · '+esc(s.catatan):''}</p>
+    </div>
+    <span class="tag ${esc(s.jenis_perawatan)}">${cEmoji} ${esc(s.jenis_perawatan)}</span>
+  </div>`;
+}
+
+function togSch(id){
+  const s=DB.schedules.find(x=>x.id_schedule==id);if(!s)return;
+  s.status=s.status==='Selesai'?'Belum':'Selesai';
+  saveDB();render();
+  if(s.status==='Selesai')toast('✅ Perawatan ditandai selesai!');
+}
+
+function homeView(){
+  const pets=myPets();
+  const schs=mySchedules();
+  const todayList=schs.filter(s=>splitDT(s.waktu_jadwal).tgl===T)
+    .sort((a,b)=>a.waktu_jadwal.localeCompare(b.waktu_jadwal));
+  const doneCount=todayList.filter(s=>s.status==='Selesai').length;
+  const upcoming=schs.filter(s=>splitDT(s.waktu_jadwal).tgl>T && s.status==='Belum')
+    .sort((a,b)=>a.waktu_jadwal.localeCompare(b.waktu_jadwal)).slice(0,3);
+
+  return `<h1>Halo, ${esc((S.user&&S.user.nama)||'Pemilik Hewan')}! 👋</h1>
+  <p class="mut">📅 ${fmt(T)}</p>
+  <div class="hero">
+    <p style="font-weight:900;font-size:20px">${doneCount} dari ${todayList.length} perawatan selesai</p>
+    <p style="opacity:.92;font-size:13px;margin-top:3px">${!pets.length?'Belum ada hewan terdaftar. Buka menu Hewan untuk mulai!':(todayList.length&&doneCount===todayList.length?'Hebat! Semua hewanmu terurus hari ini 🎉':'Centang lingkaran di sebelah kiri setelah perawatan selesai.')}</p>
+    <div class="bar"><i style="width:${todayList.length?doneCount/todayList.length*100:0}%"></i></div>
+  </div>
+  <div class="mini-stats">
+    <div class="mstat">🐾<b>${pets.length}</b><span>Hewan</span></div>
+    <div class="mstat">⏳<b>${schs.filter(s=>s.status==='Belum').length}</b><span>Jadwal Aktif</span></div>
+    <div class="mstat">✅<b>${schs.filter(s=>s.status==='Selesai').length}</b><span>Selesai</span></div>
+  </div>
+  ${notifBanner()}
+  <h2>🌞 Agenda hari ini</h2>
+  ${todayList.length?todayList.map(s=>schCard(s,false)).join(''):'<div class="empty">😴 Belum ada agenda hari ini. Tekan <b>+</b> untuk menambah jadwal.</div>'}
+  <h2>🗓️ Jadwal mendatang</h2>
+  ${upcoming.length?upcoming.map(s=>schCard(s,true)).join(''):'<div class="empty">Belum ada jadwal mendatang.</div>'}`;
+}
+
+function petsView(){
+  const list=myPets();
+  return `<h1>🐾 Profil hewan</h1>
+  <p class="mut">${list.length} hewan terdaftar. Ketuk kartu untuk mengubah atau menghapus.</p>
+  <div style="height:12px"></div>
+  ${list.length?list.map(p=>{
+    const pending=mySchedules().filter(s=>s.id_pet==p.id_pet && s.status==='Belum').length;
+    return `<div class="card row" style="cursor:pointer" onclick="openPet(${p.id_pet})">
+      ${petAvatar(p.id_pet,false)}
+      <div class="grow">
+        <p class="t">${esc(p.nama_hewan)}</p>
+        <p class="mut">${esc(p.jenis_hewan)}${p.ras?' · '+esc(p.ras):''} · ${p.usia} tahun</p>
+        <p class="mut">📌 ${pending} jadwal belum selesai</p>
+      </div>
+      <span style="color:var(--mut);font-size:18px">›</span>
+    </div>`;
+  }).join(''):`<div class="empty">
+    <div style="font-size:40px;margin-bottom:6px">🐶🐱🐹</div>
+    <p style="font-weight:800;color:var(--ink);margin-bottom:4px">Belum ada profil hewan terdaftar</p>
+    <p class="mut">Tekan tombol <b>+</b> di kanan bawah untuk menambahkan hewan peliharaan pertama.</p>
+    <button class="chip sm" style="margin-top:12px" onclick="seedSampleForCurrentUser()">✨ Muat Data Contoh</button>
+  </div>`}`;
+}
+
+function schView(){
+  const list=mySchedules().filter(s=>s.status==='Belum' && (S.fj==='Semua'||s.jenis_perawatan===S.fj))
+    .sort((a,b)=>a.waktu_jadwal.localeCompare(b.waktu_jadwal));
+  const groups={};
+  list.forEach(s=>{const d=splitDT(s.waktu_jadwal).tgl;(groups[d]=groups[d]||[]).push(s)});
+  return `<h1>📅 Jadwal perawatan</h1>
+  <p class="mut">Filter berdasarkan jenis perawatan rutin</p>
+  ${chips([['Semua','✨ Semua'],['Makan','🍖 Makan'],['Vaksin','💉 Vaksin'],['Obat','💊 Obat'],['Klinik','🏥 Klinik'],['Lainnya','📌 Lainnya']],S.fj,'setFj')}
+  ${Object.keys(groups).length?Object.keys(groups).map(d=>`<p class="dh">${d===T?'🌟 Hari ini':fmt(d)}</p>${groups[d].map(s=>schCard(s,false)).join('')}`).join(''):'<div class="empty">Tidak ada jadwal aktif untuk filter ini.</div>'}`;
+}
+const setFj=v=>{S.fj=v;render()};
+
+function hlView(){
+  const pets=myPets();
+  const list=myHealth().filter(h=>!S.fh||h.id_pet==S.fh)
+    .sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+  return `<h1>🩺 Catatan kesehatan</h1>
+  <p class="mut">Keluhan fisik dan riwayat pemeriksaan hewan</p>
+  ${pets.length?chips([[0,'🐾 Semua'],...pets.map(p=>[p.id_pet,petStyle(p.id_pet).emoji+' '+p.nama_hewan])],S.fh,'setFh'):''}
+  ${list.length?list.map(h=>`<div class="card">
+    <div class="row">
+      ${petAvatar(h.id_pet,true)}
+      <div class="grow">
+        <p class="t">${esc(petName(h.id_pet))}</p>
+        <p class="mut">${fmtS(h.tanggal)} · ${esc(h.penulis||'Pemilik Hewan')}</p>
+      </div>
+      <span class="tag ${esc(h.tipe)}">${h.tipe==='Keluhan'?'🤒':'🩺'} ${esc(h.tipe)}</span>
+    </div>
+    <p style="margin-top:10px;font-size:14px;line-height:1.5">${esc(h.keterangan)}</p>
+  </div>`).join(''):'<div class="empty">Belum ada catatan kesehatan. Tekan <b>+</b> untuk menambah.</div>'}`;
+}
+const setFh=v=>{S.fh=v;render()};
+
+function hisView(){
+  const pets=myPets();
+  const list=mySchedules().filter(s=>s.status==='Selesai' && (!S.fp||s.id_pet==S.fp))
+    .sort((a,b)=>b.waktu_jadwal.localeCompare(a.waktu_jadwal));
+  return `<h1>🕘 Riwayat perawatan</h1>
+  <p class="mut">Perawatan yang telah ditandai selesai</p>
+  ${pets.length?chips([[0,'🐾 Semua'],...pets.map(p=>[p.id_pet,petStyle(p.id_pet).emoji+' '+p.nama_hewan])],S.fp,'setFp'):''}
+  ${list.length?list.map(s=>schCard(s,true)).join(''):'<div class="empty">Belum ada riwayat perawatan selesai.</div>'}`;
+}
+const setFp=v=>{S.fp=v;render()};
+
+const unreadCount=()=>myNotifs().filter(n=>!n.dibaca).length;
+
+function notifBanner(){
+  const unread=myNotifs().filter(n=>!n.dibaca);
+  if(!unread.length)return '';
+  const top=unread[0];
+  return `<div class="card nt ${top.prioritas==='Penting'?'p':''} u" style="cursor:pointer" onclick="openNotifModal()">
+    <p class="t">🔔 ${unread.length} pemberitahuan dari dokter hewan</p>
+    <p class="mut" style="margin-top:4px">${petStyle(top.id_pet).emoji} <b>${esc(petName(top.id_pet))}</b> (${esc(top.kategori)}): ${esc(top.pesan)}</p>
+  </div>`;
+}
+
+function notifCard(n,forVet){
+  return `<div class="card nt ${n.prioritas==='Penting'?'p':''} ${!forVet&&!n.dibaca?'u':''}">
+    <div class="row">
+      <div class="grow">
+        <p class="t">${petStyle(n.id_pet).emoji} ${esc(n.kategori)} – ${esc(petName(n.id_pet))}</p>
+        <p class="mut">${esc(n.dokter)} · ${fmtS(n.tanggal)}${forVet?' · '+(n.dibaca?'✓ Sudah dibaca':'• Belum dibaca'):''}</p>
+      </div>
+      <span class="tag ${n.prioritas==='Penting'?'Penting':esc(n.kategori)}">${n.prioritas==='Penting'?'⚠️ Penting':esc(n.kategori)}</span>
+    </div>
+    <p style="margin-top:8px;font-size:14px;line-height:1.5">${esc(n.pesan)}</p>
+    <div class="actions">
+      ${!forVet?`<button class="chip sm on" onclick="closeSheet();openAddSch(${n.id_pet},'${n.kategori==='Vaksin'?'Vaksin':'Klinik'}','${esc(n.pesan).replace(/'/g,'')}')">📅 Buat Jadwal</button>`:''}
+      ${forVet?`<button class="chip sm" style="color:var(--dan)" onclick="delNotif(${n.id})">🗑️ Hapus</button>`:''}
+    </div>
+  </div>`;
+}
+
+function openNotifModal(){
+  const sorted=[...myNotifs()].sort((a,b)=>b.id-a.id);
+  const html=`<h1>🔔 Pemberitahuan Dokter</h1>
+  <p class="mut">Informasi kondisi dan kebutuhan hewan dari dokter</p>
+  <div style="height:10px"></div>
+  ${sorted.length?sorted.map(n=>notifCard(n,false)).join(''):'<div class="empty">Belum ada pemberitahuan.</div>'}
+  <button class="btn ghost" style="color:var(--mut)" onclick="closeSheet()">Tutup</button>`;
+  myNotifs().forEach(n=>n.dibaca=true);
+  saveDB();sheet(html);
+}
+
+function vetPatientsView(){
+  const list=DB.pets;
+  return `<h1>🩺 Daftar Pasien Hewan</h1>
+  <p class="mut">Kirim pemberitahuan kondisi atau kebutuhan hewan ke pemilik</p>
+  <div style="height:12px"></div>
+  ${list.length?list.map(p=>{
+    const owner=DB.users.find(u=>u.id_user==p.id_user);
+    const lastLog=DB.healthLogs.filter(h=>h.id_pet==p.id_pet).sort((a,b)=>b.tanggal.localeCompare(a.tanggal))[0];
+    return `<div class="card">
+      <div class="row">
+        ${petAvatar(p.id_pet,false)}
+        <div class="grow">
+          <p class="t">${esc(p.nama_hewan)} <span class="mut">(${esc(p.jenis_hewan)})</span></p>
+          <p class="mut">${p.ras?esc(p.ras)+' · ':''}${p.usia} thn · Pemilik: ${esc(owner?owner.nama:'Pemilik')}</p>
+        </div>
+      </div>
+      <p class="mut" style="margin-top:10px">${lastLog?'📋 Catatan terakhir: '+esc(lastLog.keterangan):'Belum ada catatan kesehatan.'}</p>
+      <div class="actions">
+        <button class="chip sm on" onclick="openAddNotif(${p.id_pet})">🔔 Kirim Pemberitahuan</button>
+        <button class="chip sm" onclick="openAddHl(${p.id_pet},'Pemeriksaan')">🩺 Catat Pemeriksaan</button>
+      </div>
+    </div>`;
+  }).join(''):'<div class="empty">Belum ada pasien hewan terdaftar.</div>'}`;
+}
+
+function vetNotifView(){
+  const list=DB.notifications.filter(n=>!S.fv||n.id_pet==S.fv).sort((a,b)=>b.id-a.id);
+  return `<h1>🔔 Notifikasi Terkirim</h1>
+  <p class="mut">Riwayat pemberitahuan kondisi dan kebutuhan ke pemilik hewan</p>
+  ${DB.pets.length?chips([[0,'🐾 Semua'],...DB.pets.map(p=>[p.id_pet,petStyle(p.id_pet).emoji+' '+p.nama_hewan])],S.fv,'setFv'):''}
+  ${list.length?list.map(n=>notifCard(n,true)).join(''):'<div class="empty">Belum ada notifikasi terkirim. Tekan <b>+</b> untuk mengirim.</div>'}`;
+}
+const setFv=v=>{S.fv=v;render()};
+
+function openAddNotif(pid){
+  if(!DB.pets.length){toast('Belum ada hewan pasien terdaftar');return}
+  sheet(`<h1>🔔 Kirim Pemberitahuan</h1>
+  <p class="mut">Pemberitahuan akan muncul pada akun pemilik hewan.</p>
+  <label for="nf1">Hewan</label><select id="nf1">${petOptions(DB.pets,pid)}</select>
+  <label for="nf2">Jenis Pemberitahuan</label>
+  <select id="nf2">${options([['Kondisi','🩺 Kondisi Hewan'],['Kebutuhan','🎒 Kebutuhan Hewan'],['Vaksin','💉 Jadwal Vaksin']])}</select>
+  <label for="nf3">Prioritas</label>
+  <select id="nf3">${options([['Biasa','Biasa'],['Penting','⚠️ Penting']])}</select>
+  <label for="nf4">Pesan Kondisi / Kebutuhan</label>
+  <textarea id="nf4" rows="3" placeholder="Contoh: Perlu vaksin lanjutan atau penyesuaian pakan & obat."></textarea>
+  <p class="err" id="er"></p>
+  <button class="btn" onclick="saveNotif()">Kirim Pemberitahuan</button>
+  <button class="btn ghost" style="color:var(--mut)" onclick="closeSheet()">Batal</button>`);
+}
+
+function saveNotif(){
+  const pesan=$('#nf4').value.trim();
+  if(!pesan)return $('#er').textContent='Pesan pemberitahuan wajib diisi.';
+  const id_pet=+$('#nf1').value;
+  const pet=petById(id_pet);
+  const docName=(S.user&&S.user.role==='vet')?S.user.nama:'Dokter Hewan';
+  DB.notifications.push({
+    id:nextId(DB.notifications,'id'),
+    id_pet,
+    id_owner:pet?pet.id_user:1,
+    kategori:$('#nf2').value,
+    prioritas:$('#nf3').value,
+    pesan,
+    tanggal:T,
+    dokter:docName,
+    dibaca:false
+  });
+  saveDB();S.sheet=null;S.tab='vn';render();
+  toast('🔔 Notifikasi terkirim untuk '+petName(id_pet));
+}
+
+function delNotif(id){
+  if(!confirm('Hapus notifikasi ini?'))return;
+  DB.notifications=DB.notifications.filter(n=>n.id!==id);
+  saveDB();render();toast('🗑️ Notifikasi dihapus');
+}
+
+const options=(arr,cur)=>arr.map(([v,l])=>`<option value="${esc(v)}" ${v==cur?'selected':''}>${esc(l)}</option>`).join('');
+const petOptions=(list,cur)=>options(list.map(p=>[p.id_pet,`${petStyle(p.id_pet).emoji} ${p.nama_hewan} (${p.jenis_hewan})`]),cur);
+
+function onFab(){
+  if(isOwner() && !myPets().length && S.tab!=='pets'){
+    toast('🐾 Tambahkan profil hewan dulu di menu Hewan');
+    go('pets');
+    return;
+  }
+  ({
+    home:()=>openAddSch(),
+    sch:()=>openAddSch(),
+    pets:()=>openPet(0),
+    hl:()=>openAddHl(),
+    vp:()=>openAddNotif(),
+    vn:()=>openAddNotif()
+  })[S.tab]();
+}
+
+function openAddSch(pid,defJenis,defCat){
+  sheet(`<h1>📅 Tambah Jadwal</h1>
+  <label for="sf1">Pilih Hewan</label><select id="sf1">${petOptions(myPets(),pid)}</select>
+  <label for="sf2">Jenis Perawatan</label>
+  <select id="sf2">${options(['Makan','Vaksin','Obat','Klinik','Lainnya'].map(x=>[x,(CARE_EMOJI[x]||'✨')+' '+x]),defJenis||'Makan')}</select>
+  <label for="sf3">Tanggal</label><input id="sf3" type="date" value="${T}">
+  <label for="sf4">Jam</label><input id="sf4" type="time" value="08:00">
+  <label for="sf5">Catatan</label><textarea id="sf5" rows="2" placeholder="Opsional">${esc(defCat||'')}</textarea>
+  <p class="err" id="er"></p>
+  <button class="btn" onclick="saveSch(0)">Simpan Jadwal</button>
+  <button class="btn ghost" style="color:var(--mut)" onclick="closeSheet()">Batal</button>`);
+}
+
+function editSch(id){
+  const s=DB.schedules.find(x=>x.id_schedule==id);if(!s)return;
+  const {tgl,jam}=splitDT(s.waktu_jadwal);
+  sheet(`<h1>✏️ Ubah Jadwal</h1>
+  <label for="sf1">Pilih Hewan</label><select id="sf1">${petOptions(myPets(),s.id_pet)}</select>
+  <label for="sf2">Jenis Perawatan</label>
+  <select id="sf2">${options(['Makan','Vaksin','Obat','Klinik','Lainnya'].map(x=>[x,(CARE_EMOJI[x]||'✨')+' '+x]),s.jenis_perawatan)}</select>
+  <label for="sf3">Tanggal</label><input id="sf3" type="date" value="${tgl}">
+  <label for="sf4">Jam</label><input id="sf4" type="time" value="${jam}">
+  <label for="sf5">Catatan</label><textarea id="sf5" rows="2">${esc(s.catatan||'')}</textarea>
+  <p class="err" id="er"></p>
+  <button class="btn" onclick="saveSch(${id})">Simpan Perubahan</button>
+  <button class="btn ghost" onclick="delSch(${id})">Hapus Jadwal</button>
+  <button class="btn ghost" style="color:var(--mut)" onclick="closeSheet()">Batal</button>`);
+}
+
+function saveSch(id){
+  const tgl=$('#sf3').value,jam=$('#sf4').value;
+  if(!tgl||!jam)return $('#er').textContent='Tanggal dan jam wajib diisi.';
+  const pet=petById(+$('#sf1').value);
+  const data={
+    id_pet:+$('#sf1').value,
+    id_user:pet?pet.id_user:uid(),
+    jenis_perawatan:$('#sf2').value,
+    waktu_jadwal:tgl+'T'+jam,
+    catatan:$('#sf5').value.trim()
+  };
+  if(id){Object.assign(DB.schedules.find(x=>x.id_schedule==id),data)}
+  else{DB.schedules.push({id_schedule:nextId(DB.schedules,'id_schedule'),...data,status:'Belum'})}
+  saveDB();S.sheet=null;render();toast('✅ Jadwal perawatan tersimpan');
+}
+
+function delSch(id){
+  if(!confirm('Hapus jadwal perawatan ini?'))return;
+  DB.schedules=DB.schedules.filter(x=>x.id_schedule!=id);
+  saveDB();S.sheet=null;render();toast('🗑️ Jadwal dihapus');
+}
+
+function openPet(id){
+  const p=petById(id)||{nama_hewan:'',jenis_hewan:'Kucing',ras:'',usia:''};
+  sheet(`<h1>${id?'✏️ Ubah Profil Hewan':'🐾 Tambah Profil Hewan'}</h1>
+  <label for="pf1">Nama Hewan</label><input id="pf1" value="${esc(p.nama_hewan)}" placeholder="Nama hewan">
+  <label for="pf2">Jenis Hewan</label>
+  <select id="pf2">${options(Object.keys(PET_STYLE).map(x=>[x,PET_STYLE[x].emoji+' '+x]),p.jenis_hewan)}</select>
+  <label for="pf3">Ras</label><input id="pf3" value="${esc(p.ras)}" placeholder="Contoh: Domestik, Kampung, Syrian">
+  <label for="pf4">Usia (Tahun)</label><input id="pf4" type="number" min="0" value="${p.usia}">
+  <p class="err" id="er"></p>
+  <button class="btn" onclick="savePet(${id})">Simpan Profil</button>
+  ${id?`<button class="btn ghost" onclick="delPet(${id})">Hapus Hewan</button>`:''}
+  <button class="btn ghost" style="color:var(--mut)" onclick="closeSheet()">Batal</button>`);
+}
+
+function savePet(id){
+  const nama_hewan=$('#pf1').value.trim(),usiaRaw=$('#pf4').value;
+  if(!nama_hewan||usiaRaw==='')return $('#er').textContent='Nama hewan dan usia wajib diisi.';
+  const existing=id?petById(id):null;
+  const data={
+    id_user:existing?existing.id_user:uid(),
+    nama_hewan,
+    jenis_hewan:$('#pf2').value,
+    ras:$('#pf3').value.trim(),
+    usia:+usiaRaw
+  };
+  if(id){Object.assign(existing,data)}
+  else{DB.pets.push({id_pet:nextId(DB.pets,'id_pet'),...data})}
+  saveDB();S.sheet=null;render();toast('🐾 Profil hewan tersimpan');
+}
+
+function delPet(id){
+  if(!confirm('Hapus profil hewan beserta jadwal dan catatannya?'))return;
+  DB.pets=DB.pets.filter(p=>p.id_pet!=id);
+  DB.schedules=DB.schedules.filter(s=>s.id_pet!=id);
+  DB.healthLogs=DB.healthLogs.filter(h=>h.id_pet!=id);
+  DB.notifications=DB.notifications.filter(n=>n.id_pet!=id);
+  saveDB();S.fp=S.fh=S.fv=0;S.sheet=null;render();toast('🗑️ Profil hewan dihapus');
+}
+
+function openAddHl(pid,defTipe){
+  const pool=isOwner()?myPets():DB.pets;
+  sheet(`<h1>🩺 Tambah Catatan Kesehatan</h1>
+  <label for="hf1">Hewan</label><select id="hf1">${petOptions(pool,pid)}</select>
+  <label for="hf2">Jenis Catatan</label>
+  <select id="hf2">${options([['Keluhan','🤒 Keluhan'],['Pemeriksaan','🩺 Pemeriksaan']],defTipe||(isOwner()?'Keluhan':'Pemeriksaan'))}</select>
+  <label for="hf3">Tanggal</label><input id="hf3" type="date" value="${T}">
+  <label for="hf4">Keterangan / Diagnosa</label>
+  <textarea id="hf4" rows="3" placeholder="Tuliskan keluhan fisik atau hasil pemeriksaan klinik..."></textarea>
+  <p class="err" id="er"></p>
+  <button class="btn" onclick="saveHl()">Simpan Catatan</button>
+  <button class="btn ghost" style="color:var(--mut)" onclick="closeSheet()">Batal</button>`);
+}
+
+function saveHl(){
+  const keterangan=$('#hf4').value.trim(),tanggal=$('#hf3').value;
+  if(!keterangan||!tanggal)return $('#er').textContent='Tanggal dan keterangan wajib diisi.';
+  const pet=petById(+$('#hf1').value);
+  DB.healthLogs.push({
+    id:nextId(DB.healthLogs,'id'),
+    id_pet:+$('#hf1').value,
+    id_user:pet?pet.id_user:uid(),
+    tanggal,
+    tipe:$('#hf2').value,
+    penulis:(S.user&&S.user.nama)||(isOwner()?'Pemilik Hewan':'Dokter Hewan'),
+    keterangan
+  });
+  saveDB();S.sheet=null;render();toast('🩺 Catatan kesehatan tersimpan');
+}
+
+function topBar(){
+  const u=unreadCount();
+  return `<div class="top">
+    <span class="badge-role">${isOwner()?'🐾 Pemilik Hewan':'🩺 Dokter Hewan'}</span>
+    <div style="display:flex;gap:6px">
+      ${isOwner()?`<button class="ib" aria-label="Notifikasi" onclick="openNotifModal()">🔔${u?`<span class="bdg">${u}</span>`:''}</button>`:''}
+      <button class="ib" aria-label="Ganti Tema" onclick="toggleTheme()">${S.theme==='dark'?'☀️':'🌙'}</button>
+      <button class="ib" aria-label="Keluar" onclick="S.screen='login';S.sheet=null;render()">🚪</button>
+    </div>
+  </div>`;
+}
+
+const VIEWS={home:homeView,pets:petsView,sch:schView,hl:hlView,his:hisView,vp:vetPatientsView,vn:vetNotifView};
+
+function render(){
+  if(S.screen!=='app'){A.innerHTML=authView();return}
+  const prevScroll=$('main')?$('main').scrollTop:0;
+  const tabs=isOwner()?OWNER_TABS:VET_TABS;
+  A.innerHTML=`${topBar()}
+    <main>${VIEWS[S.tab]()}</main>
+    ${S.tab!=='his'?`<button class="fab" aria-label="Tambah" onclick="onFab()">+</button>`:''}
+    <nav>${tabs.map(([k,emo,lb])=>`<button class="${S.tab===k?'on':''}" onclick="go('${k}')"><span class="nico">${emo}</span>${lb}</button>`).join('')}</nav>
+    ${S.sheet?`<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet">${S.sheet}</div></div>`:''}`;
+  if($('main'))$('main').scrollTop=prevScroll;
+}
+render();
+</script>
+</body>
+</html>
